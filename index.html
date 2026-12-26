@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>PNW Warehouse Activity Dashboard - 2026-12-25</title>
+<style>
+:root{
+  --bg:#0f172a; --panel:#16213b; --panel2:#1c2947; --line:#2a3a5e; --txt:#e8eefc;
+  --muted:#93a4c4; --accent:#38bdf8; --accent2:#22d3ee; --warm:#f59e0b; --bad:#ef4444; --good:#34d399;
+}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#0b1222,#0f172a 40%);color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1500px;margin:0 auto;padding:22px 20px 60px}
+h1{font-size:26px;margin:0 0 16px;letter-spacing:.2px;font-weight:700}
+h2{font-size:15px;margin:0 0 12px;font-weight:650;color:#cfe0ff;text-transform:uppercase;letter-spacing:.08em}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;
+  box-shadow:0 6px 22px rgba(0,0,0,.25)}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.controls{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
+label.ctl{display:flex;flex-direction:column;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+select{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:9px;
+  padding:10px 12px;font-size:14px;min-width:300px;outline:none}
+select:focus{border-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:1000px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:linear-gradient(160deg,#1b2846,#16213b);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:8px}
+.stat .val{font-size:24px;font-weight:750;line-height:1.15}
+.stat .sub{font-size:12px;color:var(--muted);margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:7px 9px;text-align:left;border-bottom:1px solid rgba(42,58,94,.7);white-space:nowrap}
+th{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:650;
+  background:rgba(28,41,71,.6);position:sticky;top:0}
+tbody tr:hover{background:rgba(56,189,248,.07)}
+.scroll{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.heat{overflow:auto;border:1px solid var(--line);border-radius:10px}
+.heat table{border-collapse:separate;border-spacing:2px;width:auto}
+.heat th{padding:4px 0;text-align:center;font-size:10px;background:transparent;position:static;width:34px}
+.heat td.h{background:#0d1830;border:1px solid #26344f;border-radius:4px;text-align:center;
+  font-size:9.5px;color:#cbd8f2;height:26px;width:34px}
+.heat td.u{white-space:nowrap;font-size:12px;background:transparent;border:none;padding:4px 10px 4px 6px;
+  font-weight:600;position:sticky;left:0;z-index:2;background:var(--panel)}
+.heat tr.sel td.u{color:var(--accent)}
+.heat tr{cursor:pointer}
+.off{opacity:.32}
+.usercol{color:#dce7ff}
+.sub2{color:var(--muted);font-size:11px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:170px;padding:8px 4px 0;border-bottom:1px solid var(--line)}
+.bar{flex:1;background:linear-gradient(180deg,var(--accent),#2563eb);border-radius:3px 3px 0 0;min-height:1px;position:relative}
+.bar.zero{background:#22304d}
+.barlbl{display:flex;gap:3px;padding:4px 4px 0}
+.barlbl span{flex:1;text-align:center;font-size:9px;color:var(--muted)}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12px;color:#cfe0ff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.tag{font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);background:#1a2742;color:#a8bde2}
+.tag.t{background:rgba(56,189,248,.14);border-color:#2e5f86;color:#9fd8f7}
+.tag.e{background:rgba(245,158,11,.14);border-color:#7a5a1a;color:#f2c76b}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.note{font-size:11.5px;color:var(--muted);line-height:1.6}
+.tot{font-weight:700;color:#fff}
+.gapwarn{color:var(--warm)}
+.fachead{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 8px}
+.empty{color:var(--muted);font-size:12.5px;padding:10px 2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>PNW Warehouse Activity Dashboard - 2026-12-25</h1>
+
+  <div class="panel">
+    <div class="controls">
+      <label class="ctl">Facility
+        <select id="facSel"></select>
+      </label>
+      <label class="ctl">User
+        <select id="userSel"></select>
+      </label>
+      <div class="note" id="winNote"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="panel">
+    <h2>User / Hour Heat Map — Systematic WISE Labor Minutes</h2>
+    <div class="heat"><table id="heatmap"></table></div>
+    <div class="note" style="margin-top:10px">Cell value = de-overlapped WISE task minutes in that hour; a dot (•) marks an hour with activity events but no WISE task minutes. Click a row to select that user. Dimmed hours fall outside the facility window.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Selected User — Hourly Timeline</h2>
+    <div id="timeline"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Selected User — Detail &amp; Gap Review</h2>
+    <div id="gapreview"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Activity Detail — Selected User</h2>
+    <div class="scroll" id="detail"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Total Systematic WISE Labor Hours by User / Facility</h2>
+    <div class="scroll" id="totals"></div>
+    <div class="note" style="margin-top:10px">Entry Tickets are counted as activity (creation events) but are excluded from systematic WISE labor hours. Payroll / timeclock data is not available in this system and is not estimated.</div>
+  </div>
+</div>
+
+<script>
+const DATA = {"LT_F22":{"facility":"LT_F22","facilityName":"Lincoln","windowStart":"2026-12-25T07:00:00","windowEnd":"2026-12-25T16:30:00","windowLabel":"07:00–16:30 PT","users":{},"hourly":{},"events":[],"taskCount":0,"etCount":0,"activeUsers":0,"totalLaborHours":0.0,"totalLaborMinutes":0,"topUser":null,"topUserDisplay":null,"topUserEvents":0,"mostGapUser":null,"mostGapDisplay":null,"mostGapMinutes":0,"mostGapCount":0,"note":"No Entry Ticket creation and no WISE in-yard task execution was recorded for LT_F22 inside the 07:00–16:30 PT window on 2026-12-25. Last recorded activity for this yard: 2026-12-22 (entry tickets and in-yard tasks)."},"LT_F14":{"facility":"LT_F14","facilityName":"Tacoma","windowStart":"2026-12-25T00:00:00","windowEnd":"2026-12-25T23:59:59","windowLabel":"00:00–23:59 PT","users":{"estherc":{"username":"estherc","display":"estherc","laborMinutes":0.0,"laborHours":0.0,"taskMinutes":0,"taskEvents":0,"etEvents":1,"events":1,"intervals":[],"gaps":[],"gapMinutes":0,"gapCount":0,"evHourly":[0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"johollingsworth":{"username":"johollingsworth","display":"johollingsworth","laborMinutes":0.0,"laborHours":0.0,"taskMinutes":0,"taskEvents":0,"etEvents":1,"events":1,"intervals":[],"gaps":[],"gapMinutes":0,"gapCount":0,"evHourly":[0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"mijimenez":{"username":"mijimenez","display":"mijimenez","laborMinutes":0.0,"laborHours":0.0,"taskMinutes":0,"taskEvents":0,"etEvents":2,"events":2,"intervals":[],"gaps":[],"gapMinutes":0,"gapCount":0,"evHourly":[0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0]},"sesquivel":{"username":"sesquivel","display":"sesquivel","laborMinutes":0.0,"laborHours":0.0,"taskMinutes":0,"taskEvents":0,"etEvents":3,"events":3,"intervals":[],"gaps":[],"gapMinutes":0,"gapCount":0,"evHourly":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,0,0,0,0,0,0,0]},"unknown":{"username":"unknown","display":"unknown","laborMinutes":0.0,"laborHours":0.0,"taskMinutes":0,"taskEvents":0,"etEvents":1,"events":1,"intervals":[],"gaps":[],"gapMinutes":0,"gapCount":0,"evHourly":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0]}},"hourly":{"estherc":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"johollingsworth":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"mijimenez":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"sesquivel":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"unknown":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"events":[{"user":"estherc","time":"2026-12-25T02:10:33","kind":"ENTRY_TICKET","id":"ET-176776","type":"ENTRY_TICKET","status":"REJECTED","minutes":0,"ref":"","entryId":"ET-176776","carrier":"TROTZKE TRUCKING INC","driver":null,"inbound":null,"outbound":"PICK_UP_EMPTY","appointmentId":null,"source":"YMS_CHECK_IN","checkIn":"2026-12-25T02:10:33","checkOut":null},{"user":"johollingsworth","time":"2026-12-25T03:50:27","kind":"ENTRY_TICKET","id":"ET-176777","type":"ENTRY_TICKET","status":"DROPPING_OFF_DELIVERY","minutes":0,"ref":"","entryId":"ET-176777","carrier":"Jb hunt","driver":null,"inbound":"DROP_OFF_DELIVERY","outbound":null,"appointmentId":null,"source":"MANUAL_CHECK_IN","checkIn":"2026-12-25T03:50:26","checkOut":null},{"user":"mijimenez","time":"2026-12-25T09:24:23","kind":"ENTRY_TICKET","id":"ET-176778","type":"ENTRY_TICKET","status":"DROPPING_OFF_DELIVERY","minutes":0,"ref":"RN-32375","entryId":"ET-176778","carrier":"Jb hunt","driver":null,"inbound":"DROP_OFF_DELIVERY","outbound":null,"appointmentId":null,"source":"MANUAL_CHECK_IN","checkIn":"2026-12-25T09:24:23","checkOut":null},{"user":"mijimenez","time":"2026-12-25T14:11:28","kind":"ENTRY_TICKET","id":"ET-176779","type":"ENTRY_TICKET","status":"DROPPING_OFF_DELIVERY","minutes":0,"ref":"RN-32420","entryId":"ET-176779","carrier":"Jb hunt","driver":null,"inbound":"DROP_OFF_DELIVERY","outbound":null,"appointmentId":null,"source":"MANUAL_CHECK_IN","checkIn":"2026-12-25T14:11:27","checkOut":null},{"user":"unknown","time":"2026-12-25T14:18:49","kind":"ENTRY_TICKET","id":"ET-176780","type":"ENTRY_TICKET","status":"GATE_CHECKED_IN","minutes":0,"ref":"RN-32362","entryId":"ET-176780","carrier":"J B HUNT TRANSPORT INC","driver":null,"inbound":"DROP_OFF_DELIVERY","outbound":null,"appointmentId":null,"source":"SELF_CHECKIN","checkIn":"2026-12-25T14:19:57","checkOut":null},{"user":"sesquivel","time":"2026-12-25T15:57:41","kind":"ENTRY_TICKET","id":"ET-176781","type":"ENTRY_TICKET","status":"PRE_ENTRY","minutes":0,"ref":"LOAD-65433","entryId":"ET-176781","carrier":null,"driver":null,"inbound":null,"outbound":"PICK_UP_PRELOAD","appointmentId":"APPT-104033","source":"PRE_CHECKIN","checkIn":"2026-12-25T15:57:41","checkOut":null},{"user":"sesquivel","time":"2026-12-25T15:59:19","kind":"ENTRY_TICKET","id":"ET-176782","type":"ENTRY_TICKET","status":"PRE_ENTRY","minutes":0,"ref":"LOAD-65434","entryId":"ET-176782","carrier":null,"driver":null,"inbound":null,"outbound":"PICK_UP_PRELOAD","appointmentId":"APPT-104034","source":"PRE_CHECKIN","checkIn":"2026-12-25T15:59:19","checkOut":null},{"user":"sesquivel","time":"2026-12-25T16:00:26","kind":"ENTRY_TICKET","id":"ET-176783","type":"ENTRY_TICKET","status":"PRE_ENTRY","minutes":0,"ref":"LOAD-65435","entryId":"ET-176783","carrier":null,"driver":null,"inbound":null,"outbound":"PICK_UP_PRELOAD","appointmentId":"APPT-104035","source":"PRE_CHECKIN","checkIn":"2026-12-25T16:00:25","checkOut":null}],"taskCount":0,"etCount":8,"activeUsers":5,"totalLaborHours":0.0,"totalLaborMinutes":0.0,"topUser":"sesquivel","topUserDisplay":"sesquivel","topUserEvents":3,"mostGapUser":null,"mostGapDisplay":null,"mostGapMinutes":0,"mostGapCount":0,"note":"8 Entry Tickets were created on 2026-12-25 by 5 creators, but no WISE in-yard task execution started inside the day, so systematic WISE labor hours = 0.00 h."}};
+const DATE = "2026-12-25";
+const HOURS = Array.from({length:24},(_,i)=>i);
+let fac = "LT_F22", user = null;
+
+const facSel = document.getElementById("facSel");
+const userSel = document.getElementById("userSel");
+
+Object.entries(DATA).forEach(([k,v])=>{
+  const o=document.createElement("option");
+  o.value=k; o.textContent = v.facilityName + " — " + k;
+  facSel.appendChild(o);
+});
+
+function cur(){ return DATA[fac]; }
+function hhmm(iso){ return iso ? iso.slice(11,16) : "—"; }
+function fmtMin(m){
+  m = Math.round(m);
+  if(m<60) return m+"m";
+  const h=Math.floor(m/60), r=m%60;
+  return h+"h"+(r?(" "+r+"m"):"");
+}
+function sortedUsers(){
+  return Object.values(cur().users).sort((a,b)=> b.events-a.events || b.laborHours-a.laborHours);
+}
+
+function renderUsers(){
+  const us = sortedUsers();
+  userSel.innerHTML="";
+  us.forEach(u=>{
+    const o=document.createElement("option");
+    o.value=u.username;
+    o.textContent = u.username + "  ·  " + u.display + "  (" + u.events + " events)";
+    userSel.appendChild(o);
+  });
+  if(!us.some(u=>u.username===user)) user = us.length?us[0].username:null;
+  if(user) userSel.value=user;
+}
+
+function renderStats(){
+  const d=cur();
+  const top = d.topUser ? `<div class="val">${d.topUserDisplay||d.topUser}</div>
+      <div class="sub mono">${d.topUser} · ${d.topUserEvents} events</div>`
+    : `<div class="val">—</div><div class="sub">no activity</div>`;
+  const gap = d.mostGapUser ? `<div class="val">${d.mostGapDisplay||d.mostGapUser}</div>
+      <div class="sub mono">${d.mostGapUser} · ${fmtMin(d.mostGapMinutes)} in ${d.mostGapCount} gap(s)</div>`
+    : `<div class="val">None</div><div class="sub">no gap &gt; 20 min</div>`;
+  document.getElementById("stats").innerHTML = `
+    <div class="stat"><div class="lbl">User with most activity</div>${top}</div>
+    <div class="stat"><div class="lbl">Active users</div><div class="val">${d.activeUsers}</div>
+      <div class="sub">${d.taskCount} WISE task starts · ${d.etCount} entry tickets</div></div>
+    <div class="stat"><div class="lbl">Most downtime &gt; 20 min</div>${gap}</div>
+    <div class="stat"><div class="lbl">Total systematic labor hours</div>
+      <div class="val">${d.totalLaborHours.toFixed(2)} h</div>
+      <div class="sub">WISE labor only · de-overlapped · clipped to window</div></div>`;
+}
+
+function inWindowHour(h){
+  const d=cur();
+  const s=+d.windowStart.slice(11,13), e=+d.windowEnd.slice(11,13);
+  return h>=s && h<=e;
+}
+
+function renderHeat(){
+  const d=cur(); let out="<thead><tr><th></th>";
+  HOURS.forEach(h=>out+=`<th class="${inWindowHour(h)?"":"off"}">${String(h).padStart(2,"0")}</th>`);
+  out+="</tr></thead><tbody>";
+  const us=sortedUsers();
+  const max = Math.max(1, ...us.flatMap(u=>d.hourly[u.username]||[]));
+  us.forEach(u=>{
+    out+=`<tr data-u="${u.username}" class="${u.username===user?"sel":""}">`;
+    out+=`<td class="u usercol">${u.username}</td>`;
+    (d.hourly[u.username]||[]).forEach((v,h)=>{
+      const a = v>0 ? (0.12 + 0.88*Math.min(1,v/Math.max(20,max))) : 0;
+      const bg = v>0 ? `rgba(56,189,248,${a.toFixed(3)})` : "";
+      const ev = (u.evHourly && u.evHourly[h]) || 0;
+      const style = v>0 ? `background:${bg};color:${a>0.55?"#06121f":"#cbd8f2"}` : (ev>0?"background:rgba(245,158,11,.35);color:#fde68a":"");
+      out+=`<td class="h ${inWindowHour(h)?"":"off"}" style="${style}" title="${u.username} · ${String(h).padStart(2,"0")}:00 — ${Math.round(v)} labor min · ${ev} activity event(s)">${v>0?(Math.round(v)):(ev>0?"•":"")}</td>`;
+    });
+    out+="</tr>";
+  });
+  out+="</tbody>";
+  const t=document.getElementById("heatmap");
+  t.innerHTML=out;
+  t.querySelectorAll("tbody tr").forEach(tr=>tr.onclick=()=>{ user=tr.dataset.u; userSel.value=user; renderAll(); });
+}
+
+function renderTimeline(){
+  const d=cur();
+  if(!user){ document.getElementById("timeline").innerHTML='<div class="empty">No users with activity.</div>'; return; }
+  const vals = d.hourly[user] || Array(24).fill(0);
+  const max = Math.max(1, ...vals);
+  const u = d.users[user];
+  let bars="", lbls="";
+  vals.forEach((v,h)=>{
+    const pct = (v/max)*100;
+    bars += `<div class="bar ${v>0?"":"zero"} ${inWindowHour(h)?"":"off"}" style="height:${Math.max(v>0?4:1,pct)}%"
+      title="${String(h).padStart(2,"0")}:00 — ${Math.round(v)} min"></div>`;
+    lbls += `<span class="${inWindowHour(h)?"":"off"}">${String(h).padStart(2,"0")}</span>`;
+  });
+  const evs = d.events.filter(e=>e.user===user);
+  const markers = evs.map(e=>`<span class="tag ${e.kind==="TASK"?"t":"e"}" title="${e.type} ${e.id}">${hhmm(e.time)} ${e.kind==="TASK"?(e.type||"TASK"):"ET"}</span>`).join(" ");
+  document.getElementById("timeline").innerHTML = `
+    <div class="chips">
+      <span class="chip"><b class="mono">${u.username}</b> · ${u.display}</span>
+      <span class="chip">Labor ${u.laborHours.toFixed(2)} h</span>
+      <span class="chip">Tasks ${u.taskEvents}</span>
+      <span class="chip">Entry tickets ${u.etEvents}</span>
+      <span class="chip">First ${evs.length?hhmm(evs[0].time):"—"}</span>
+      <span class="chip">Last ${evs.length?hhmm(evs[evs.length-1].time):"—"}</span>
+    </div>
+    <div class="bars">${bars}</div>
+    <div class="barlbl">${lbls}</div>
+    <div class="note" style="margin-top:10px"><b>${DATE} activity events:</b><br/>${markers||"none"}</div>`;
+}
+
+function renderGap(){
+  const d=cur();
+  if(!user){ document.getElementById("gapreview").innerHTML='<div class="empty">No users with activity.</div>'; return; }
+  const u=d.users[user];
+  let iv = u.intervals.length ? u.intervals.map(i=>`<tr><td class="mono">${hhmm(i.start)} – ${hhmm(i.end)}</td><td>${fmtMin(i.minutes)}</td></tr>`).join("")
+    : `<tr><td colspan="2" class="empty">No WISE task time recorded for this user (entry-ticket creation only).</td></tr>`;
+  let gp = u.gaps.length ? u.gaps.map(g=>`<tr><td class="mono">${hhmm(g.from)} → ${hhmm(g.to)}</td><td class="gapwarn">${fmtMin(g.minutes)}</td></tr>`).join("")
+    : `<tr><td colspan="2" class="empty">No downtime gap greater than 20 minutes.</td></tr>`;
+  document.getElementById("gapreview").innerHTML = `
+    <div class="chips">
+      <span class="chip">Systematic labor <b>${u.laborHours.toFixed(2)} h</b></span>
+      <span class="chip">Worked blocks <b>${u.intervals.length}</b></span>
+      <span class="chip">Gaps &gt;20 min <b>${u.gapCount}</b></span>
+      <span class="chip">Total downtime <b class="gapwarn">${fmtMin(u.gapMinutes)}</b></span>
+    </div>
+    <div class="grid2">
+      <div><div class="sub2" style="margin-bottom:6px">De-overlapped worked blocks (clipped to facility window)</div>
+        <div class="scroll" style="max-height:280px"><table><thead><tr><th>Window</th><th>Duration</th></tr></thead><tbody>${iv}</tbody></table></div></div>
+      <div><div class="sub2" style="margin-bottom:6px">Downtime gaps between worked blocks (&gt; 20 min)</div>
+        <div class="scroll" style="max-height:280px"><table><thead><tr><th>Gap</th><th>Duration</th></tr></thead><tbody>${gp}</tbody></table></div></div>
+    </div>`;
+}
+
+function renderDetail(){
+  const d=cur();
+  const evs = d.events.filter(e=>e.user===user);
+  if(!evs.length){ document.getElementById("detail").innerHTML='<div class="empty">No activity for this user in the window.</div>'; return; }
+  let rows="";
+  evs.forEach(e=>{
+    rows += `<tr>
+      <td class="mono">${hhmm(e.time)}</td>
+      <td><span class="tag ${e.kind==="TASK"?"t":"e"}">${e.kind==="TASK"?(e.type||"TASK"):"ENTRY TICKET"}</span></td>
+      <td class="mono">${e.id||"—"}</td>
+      <td class="mono">${e.entryId||"—"}</td>
+      <td>${e.ref||"—"}</td>
+      <td>${e.status||"—"}</td>
+      <td>${e.kind==="TASK"?fmtMin(e.minutes):"—"}</td>
+      <td class="mono">${e.kind==="TASK"&&e.end?hhmm(e.end):"—"}</td>
+    </tr>`;
+  });
+  document.getElementById("detail").innerHTML = `<table><thead><tr>
+    <th>Time</th><th>Type</th><th>ID</th><th>Entry Ticket</th><th>Receipt / Load</th><th>Status</th><th>Task time</th><th>Ended</th>
+  </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderTotals(){
+  const rows=[]; let grand=0;
+  Object.entries(DATA).forEach(([k,v])=>{
+    rows.push(`<tr><td colspan="3" class="fachead"><b>${v.facilityName} — ${k}</b> <span class="sub2">${v.windowLabel} · ${v.activeUsers} active users</span></td></tr>`);
+    const us=Object.values(v.users).sort((a,b)=>b.laborHours-a.laborHours||b.events-a.events);
+    let sub=0;
+    us.forEach(u=>{
+      sub += u.laborHours; grand += u.laborHours;
+      rows.push(`<tr><td class="mono usercol">${u.username}</td><td>${u.display}</td><td>${u.laborHours.toFixed(2)} h</td></tr>`);
+    });
+    rows.push(`<tr><td colspan="2" class="tot">${v.facilityName} subtotal</td><td class="tot">${sub.toFixed(2)} h</td></tr>`);
+  });
+  rows.push(`<tr><td colspan="2" class="tot" style="border-top:2px solid var(--accent)">PNW total — systematic WISE labor</td>
+    <td class="tot" style="border-top:2px solid var(--accent)">${grand.toFixed(2)} h</td></tr>`);
+  document.getElementById("totals").innerHTML = `<table><thead><tr><th>User</th><th>Name</th><th>Systematic labor hours</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+}
+
+function renderNote(){
+  document.getElementById("winNote").innerHTML =
+    `Prior calendar date <b>${DATE}</b> · ${cur().facilityName} window <b>${cur().windowLabel}</b><br/>` +
+    `Source: YMS / WISE in-yard task executions + YMS entry-ticket creation` +
+    (cur().note ? `<br/><span style="color:#fcd34d">${cur().note}</span>` : "");
+}
+
+function renderAll(){
+  renderNote(); renderUsers(); renderStats(); renderHeat(); renderTimeline(); renderGap(); renderDetail(); renderTotals();
+}
+
+facSel.onchange = ()=>{ fac = facSel.value; user=null; renderAll(); };
+userSel.onchange = ()=>{ user = userSel.value; renderAll(); };
+renderAll();
+</script>
+</body>
+</html>
